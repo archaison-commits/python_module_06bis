@@ -14,6 +14,8 @@ class DataProcessor(ABC):
         pass
 
     def ingest(self, data: Any) -> None:
+        if not self.validate(data):
+            raise ValueError
         self.data.append(data)
         
     def output(self) -> tuple[int, str]:
