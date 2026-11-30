@@ -5,21 +5,39 @@ from typing import Any
 
 class DataProcessor(ABC):
 
+    def __init__(self) -> None:
+        self.data: list[str] = []
+        self.rank: int = 0
+    
     @abstractmethod
     def validate(self, data: Any) -> bool:
         pass
 
     def ingest(self, data: Any) -> None:
-        pass
-
+        self.data.append(data)
+        
     def output(self) -> tuple[int, str]:
-        pass
+        try:
+            item = self.data.pop(0)
+            pair: tuple[int, str]= (self.rank, item)
+            self.rank += 1
+            return pair
+        except IndexError as e:
+            print(f"Got exception: Improper numeric data")
+            raise
+        
+
 
 
 
 class NumericProcessor(DataProcessor):
 
-    def
+    def __init__(self) -> None:
+        super().__init__()
+
+    def validate(self, data: Any) -> bool:
+        return isinstance(data, (int, float))
+
 
 
 class TextProcessor(DataProcessor):
