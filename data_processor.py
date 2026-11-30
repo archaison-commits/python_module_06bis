@@ -14,9 +14,7 @@ class DataProcessor(ABC):
         pass
 
     def ingest(self, data: Any) -> None:
-        if not self.validate(data):
-            raise ValueError
-        self.data.append(data)
+        pass
         
     def output(self) -> tuple[int, str]:
         try:
@@ -24,9 +22,8 @@ class DataProcessor(ABC):
             pair: tuple[int, str]= (self.rank, item)
             self.rank += 1
             return pair
-        except IndexError as e:
-            print(f"Got exception: Improper numeric data")
-            raise
+        except IndexError:
+            raise IndexError(f"Got exception: Improper numeric data")
         
 
 
@@ -38,7 +35,24 @@ class NumericProcessor(DataProcessor):
         super().__init__()
 
     def validate(self, data: Any) -> bool:
-        return isinstance(data, (int, float))
+        if isinstance(data, list) and not data:
+            return False
+        if isinstance(data, list):
+            num_list: bool = all(isinstance(item, (int, float)) for item in data)
+            return num_list
+        if isinstance(data, (int, float)):
+            return True
+        return False
+              
+
+    def ingest(self, data: Any) -> None:
+        if not self.validate(data):
+            raise ValueError(f"Got exception: Improper data")
+        if isinstance(data, (list)):
+            for item in data:
+                self.data.append(str(item))
+        else:
+            self.data.append(str(data))
 
 
 
