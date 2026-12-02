@@ -24,7 +24,7 @@ class DataProcessor(ABC):
             self.rank += 1
             return pair
         except IndexError:
-            raise IndexError(f"Got exception: Improper numeric data")
+            raise IndexError("Index error")
 
 
 class NumericProcessor(DataProcessor):
@@ -33,7 +33,7 @@ class NumericProcessor(DataProcessor):
 
     def validate(self, data: Any) -> bool:
         if isinstance(data, list) and not data:
-            return False
+            return True
         if isinstance(data, list):
             num_list: bool = all(isinstance(item, (int, float)) for item in data)
             return num_list
@@ -43,12 +43,14 @@ class NumericProcessor(DataProcessor):
 
     def ingest(self, data: Any) -> None:
         if not self.validate(data):
-            raise ValueError(f"Got exception: Improper data")
-        if isinstance(data, (list)):
+            raise ValueError("Got exception: Improper numeric data")
+        if isinstance(data, list):
             for item in data:
                 self.data.append(str(item))
         else:
             self.data.append(str(data))
+
+
 
 
 class TextProcessor(DataProcessor):
@@ -65,7 +67,7 @@ class TextProcessor(DataProcessor):
 
     def ingest(self, data: Any) -> None:
         if not self.validate(data):
-            raise ValueError(f"Got exception: Improper data")
+            raise ValueError("Got exception: Improper numeric data")
         if isinstance(data, (list)):
             for item in data:
                 self.data.append(str(item))
@@ -101,16 +103,35 @@ class LogProcessor(DataProcessor):
 
 
 if __name__ == "__main__":
-    number = NumericProcessor()
-    number.ingest(42)
-    print(number.data)
-    print(number.output())
-    text = TextProcessor()
-    text.ingest("42")
-    print(text.data)
-    print(text.output())
+    number_ob = NumericProcessor()
+    text_ob = TextProcessor()
     log = LogProcessor()
     _dict = {'name': 'Jake', "22": "22"}
+    _list = [1, 2, 3, 4, 5]
+    test_n: int = 42
+    test_text: str = "Hello"
+    print("=== Code Nexus - Data Processor ===\n")
+    print("Testing Numeric Processor...")
+    print(f"Trying to validate input '{test_n}':", number_ob.validate(test_n))
+    print(f"Trying to validate input '{test_text}':", number_ob.validate(test_text))
+    number_ob.validate(test_text)
+    try:
+        number_ob.ingest(test_text)
+        print(number_ob.output())
+    except ValueError as error:
+        print(error)
+    number_ob.validate(_list)
+    number_ob.ingest(_list)
+    number_ob.output()
+    for item in _list:
+        
+        number_ob.validate(item)
+        number_ob.ingest(item)
+        print(f"{number_ob.output()}")
+    print(number_ob.data)
+    text_ob.ingest("42")
+    print(text_ob.data)
+    print(text_ob.output())
     log.ingest(_dict)
     print(log.data)
     print(log.output())
