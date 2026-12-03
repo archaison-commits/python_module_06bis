@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-
 from abc import ABC, abstractmethod
 from typing import Any
 
@@ -20,9 +19,9 @@ class DataProcessor(ABC):
     def output(self) -> tuple[int, str]:
         try:
             item = self.data.pop(0)
-            pair: tuple[int, str]= (self.rank, item)
+            current_rank: int = self.rank
             self.rank += 1
-            return pair
+            return current_rank, item
         except IndexError:
             raise IndexError("Index error")
 
@@ -35,7 +34,8 @@ class NumericProcessor(DataProcessor):
         if isinstance(data, list) and not data:
             return True
         if isinstance(data, list):
-            num_list: bool = all(isinstance(item, (int, float)) for item in data)
+            num_list: bool = all(
+                isinstance(item, (int, float)) for item in data)
             return num_list
         if isinstance(data, (int, float)):
             return True
@@ -43,14 +43,12 @@ class NumericProcessor(DataProcessor):
 
     def ingest(self, data: Any) -> None:
         if not self.validate(data):
-            raise ValueError("Got exception: Improper numeric data")
+            raise ValueError(" Got exception: Improper numeric data")
         if isinstance(data, list):
             for item in data:
                 self.data.append(str(item))
         else:
             self.data.append(str(data))
-
-
 
 
 class TextProcessor(DataProcessor):
@@ -67,7 +65,7 @@ class TextProcessor(DataProcessor):
 
     def ingest(self, data: Any) -> None:
         if not self.validate(data):
-            raise ValueError("Got exception: Improper numeric data")
+            raise ValueError(" Got exception: Improper text data")
         if isinstance(data, (list)):
             for item in data:
                 self.data.append(str(item))
@@ -92,49 +90,73 @@ class LogProcessor(DataProcessor):
                 for element in data)
             return is_list
         if isinstance(data, dict):
-            is_dict: bool = all(isinstance(key, str) and isinstance(value, str) for key, value in data.items())
+            is_dict: bool = all(
+                isinstance(key, str) and isinstance(value, str)
+                for key, value in data.items())
             return is_dict
         return False
 
     def ingest(self, data: Any) -> None:
         if not self.validate(data):
-            raise ValueError(f"Got exception: Improper data")
-        self.data.append(str(data))
+            raise ValueError(" Got exception: Improper Log data")
+        if isinstance(data, (list)):
+            for item in data:
+                entry = f"{item['log_level']}: {item['log_message']}"
+                self.data.append(str(entry))
+        else:
+            entry = f"{data['log_level']}: {data['log_message']}"
+            self.data.append(entry)
 
 
 if __name__ == "__main__":
     number_ob = NumericProcessor()
     text_ob = TextProcessor()
-    log = LogProcessor()
-    _dict = {'name': 'Jake', "22": "22"}
-    _list = [1, 2, 3, 4, 5]
+    log_ob = LogProcessor()
+    _dict = [{
+        'log_level': 'NOTICE', 'log_message': 'Connection to server'},
+        {
+        'log_level': 'ERROR', 'log_message': 'Unauthorized access!!'
+        }]
+    _list_num = [1, 2, 3, 4, 5]
+    _list_text = ["Hello", "Nexus", "World"]
+    foo = "foo"
     test_n: int = 42
     test_text: str = "Hello"
     print("=== Code Nexus - Data Processor ===\n")
     print("Testing Numeric Processor...")
-    print(f"Trying to validate input '{test_n}':", number_ob.validate(test_n))
-    print(f"Trying to validate input '{test_text}':", number_ob.validate(test_text))
-    number_ob.validate(test_text)
+    print(f" Trying to validate input '{test_n}':",
+          number_ob.validate(test_n))
+    print(f" Trying to validate input '{test_text}':",
+          number_ob.validate(test_text))
+    print(f" Test invalid ingestion of string '{foo}'"
+          f"without prior validation")
     try:
-        number_ob.ingest(test_text)
+        number_ob.ingest('foo')
         print(number_ob.output())
     except ValueError as error:
         print(error)
-    number_ob.validate(_list)
-    number_ob.ingest(_list)
-    number_ob.output()
-    for item in _list:
-        
-        number_ob.validate(item)
-        number_ob.ingest(item)
-        print(f"{number_ob.output()}")
-    print(number_ob.data)
-    text_ob.ingest("42")
-    print(text_ob.data)
-    print(text_ob.output())
-    log.ingest(_dict)
-    print(log.data)
-    print(log.output())
-
-
-
+    print(" Processing data:", _list_num)
+    print(" Extracting 3 values...")
+    for content in _list_num[:3]:
+        number_ob.validate(content)
+        number_ob.ingest(content)
+        rank, item = number_ob.output()
+        print(f" Numeric value {rank}: {item}")
+    print("\nTesting Text Processor...")
+    print(f" Trying to validate input '{test_n}':", text_ob.validate(test_n))
+    print(" Processing data:", _list_text)
+    print(" Extracting 1 value...")
+    for content in _list_text[:1]:
+        text_ob.validate(content)
+        text_ob.ingest(content)
+        rank, item = text_ob.output()
+        print(f" Text value {rank}: {item}")
+    print("\nTestix Log Processor...")
+    print(f" Trying to validate input '{test_text}':",
+          log_ob.validate(test_text))
+    print(f"Processing data: {_dict}")
+    for content in _dict:
+        log_ob.validate(content)
+        log_ob.ingest(content)
+        rank, item = log_ob.output()
+        print(f" Log entry {rank}: {item}")
