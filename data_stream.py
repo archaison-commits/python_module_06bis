@@ -12,8 +12,16 @@ class DataStream:
 
 
     def register_processor(self, proc: DataProcessor) -> None:
+        self.processor.append(proc)
 
     def process_stream(self, stream: list[typing.Any]) -> None:
+        self.stream = stream
+        for element in self.stream:
+            if isinstance(element, (str, list)):
+                element.register_processor(NumericProcessor())
+
+    def print_processors_stats(self) -> None:
+        print(self.processor)
 
 
 
@@ -175,3 +183,12 @@ if __name__ == "__main__":
         log_ob.ingest(content)
         rank, item = log_ob.output()
         print(f" Log entry {rank}: {item}")
+    def mixed_data_generator():
+        yield "  hello world  "
+        yield 42
+        yield {"user_id": 101, "status": "active"}
+        yield 3.14159  # Will trigger the fallback handler
+
+    process = DataStream()
+    print(process.process_stream(list["Hello"]))
+    print(process.print_processors_stats())
