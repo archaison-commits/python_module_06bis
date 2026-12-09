@@ -6,25 +6,6 @@ from abc import ABC, abstractmethod
 from typing import Any
 import typing
 
-class DataStream:
-    def __init__(self) -> None:
-        self.processor: list[DataProcessor] = []
-
-
-    def register_processor(self, proc: DataProcessor) -> None:
-        self.processor.append(proc)
-
-    def process_stream(self, stream: list[typing.Any]) -> None:
-        self.stream = stream
-        for element in self.stream:
-            if isinstance(element, (str, list)):
-                element.register_processor(NumericProcessor())
-
-    def print_processors_stats(self) -> None:
-        print(self.processor)
-
-
-
 
 class DataProcessor(ABC):
     def __init__(self) -> None:
@@ -131,64 +112,96 @@ class LogProcessor(DataProcessor):
             self.data.append(entry)
 
 
+class DataStream:
+    def __init__(self) -> None:
+        self.processor: list[DataProcessor] = []
+
+    def register_processor(self, proc: DataProcessor) -> None:
+        self.processor.append(proc)
+
+    def process_stream(self, stream: list[typing.Any]) -> None:
+        self.stream = stream
+        for element in self.stream:
+            for instance in self.processor:
+                if instance.validate(element):
+                    instance.ingest(element)
+                    break
+                else:
+                    raise ValueError("No rocessor found, no data")
+            if isinstance(element, (str, list)):
+                element.register_processor(NumericProcessor())
+
+    def print_processors_stats(self) -> None:
+        print(self.processor)
+
 if __name__ == "__main__":
-    number_ob = NumericProcessor()
-    text_ob = TextProcessor()
-    log_ob = LogProcessor()
-    _dict = [{
-        'log_level': 'NOTICE', 'log_message': 'Connection to server'},
-        {
-        'log_level': 'ERROR', 'log_message': 'Unauthorized access!!'
-        }]
-    _list_num = [1, 2, 3, 4, 5]
-    _list_text = ["Hello", "Nexus", "World"]
-    foo = "foo"
-    test_n: int = 42
-    test_text: str = "Hello"
-    print("=== Code Nexus - Data Processor ===\n")
-    print("Testing Numeric Processor...")
-    print(f" Trying to validate input '{test_n}':",
-          number_ob.validate(test_n))
-    print(f" Trying to validate input '{test_text}':",
-          number_ob.validate(test_text))
-    print(f" Test invalid ingestion of string '{foo}'"
-          f"without prior validation")
-    try:
-        number_ob.ingest('foo')
-        print(number_ob.output())
-    except ValueError as error:
-        print(error)
-    print(" Processing data:", _list_num)
-    print(" Extracting 3 values...")
-    for content in _list_num[:3]:
-        number_ob.validate(content)
-        number_ob.ingest(content)
-        rank, item = number_ob.output()
-        print(f" Numeric value {rank}: {item}")
-    print("\nTesting Text Processor...")
-    print(f" Trying to validate input '{test_n}':", text_ob.validate(test_n))
-    print(" Processing data:", _list_text)
-    print(" Extracting 1 value...")
-    for content in _list_text[:1]:
-        text_ob.validate(content)
-        text_ob.ingest(content)
-        rank, item = text_ob.output()
-        print(f" Text value {rank}: {item}")
-    print("\nTestix Log Processor...")
-    print(f" Trying to validate input '{test_text}':",
-          log_ob.validate(test_text))
-    print(f"Processing data: {_dict}")
-    for content in _dict:
-        log_ob.validate(content)
-        log_ob.ingest(content)
-        rank, item = log_ob.output()
-        print(f" Log entry {rank}: {item}")
+    mix_data = []
     def mixed_data_generator():
         yield "  hello world  "
         yield 42
         yield {"user_id": 101, "status": "active"}
         yield 3.14159  # Will trigger the fallback handler
+    for item in mixed_data_generator():
+        mix_data.append(item)
+    proc = DataStream.register_processor(DataProcessor)
+    stream_data = DataProcessor()
+    stream_data.DataStream.process_stream(mix_data)
+    print(DataProcessor.output())
 
-    process = DataStream()
-    print(process.process_stream(list["Hello"]))
-    print(process.print_processors_stats())
+    
+    # number_ob = NumericProcessor()
+    # text_ob = TextProcessor()
+    # log_ob = LogProcessor()
+    # _dict = [{
+    #     'log_level': 'NOTICE', 'log_message': 'Connection to server'},
+    #     {
+    #     'log_level': 'ERROR', 'log_message': 'Unauthorized access!!'
+    #     }]
+    # _list_num = [1, 2, 3, 4, 5]
+    # _list_text = ["Hello", "Nexus", "World"]
+    # foo = "foo"
+    # test_n: int = 42
+    # test_text: str = "Hello"
+    # print("=== Code Nexus - Data Processor ===\n")
+    # print("Testing Numeric Processor...")
+    # print(f" Trying to validate input '{test_n}':",
+    #       number_ob.validate(test_n))
+    # print(f" Trying to validate input '{test_text}':",
+    #       number_ob.validate(test_text))
+    # print(f" Test invalid ingestion of string '{foo}'"
+    #       f"without prior validation")
+    # try:
+    #     number_ob.ingest('foo')
+    #     print(number_ob.output())
+    # except ValueError as error:
+    #     print(error)
+    # print(" Processing data:", _list_num)
+    # print(" Extracting 3 values...")
+    # for content in _list_num[:3]:
+    #     number_ob.validate(content)
+    #     number_ob.ingest(content)
+    #     rank, item = number_ob.output()
+    #     print(f" Numeric value {rank}: {item}")
+    # print("\nTesting Text Processor...")
+    # print(f" Trying to validate input '{test_n}':", text_ob.validate(test_n))
+    # print(" Processing data:", _list_text)
+    # print(" Extracting 1 value...")
+    # for content in _list_text[:1]:
+    #     text_ob.validate(content)
+    #     text_ob.ingest(content)
+    #     rank, item = text_ob.output()
+    #     print(f" Text value {rank}: {item}")
+    # print("\nTestix Log Processor...")
+    # print(f" Trying to validate input '{test_text}':",
+    #       log_ob.validate(test_text))
+    # print(f"Processing data: {_dict}")
+    # for content in _dict:
+    #     log_ob.validate(content)
+    #     log_ob.ingest(content)
+    #     rank, item = log_ob.output()
+    #     print(f" Log entry {rank}: {item}")
+
+
+    # process = DataStream()
+    # print(process.process_stream(list["Hello"]))
+    # print(process.print_processors_stats())
